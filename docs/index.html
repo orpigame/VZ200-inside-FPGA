@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VZ200 and MC6847 VDG for FPGA</title>
+<meta name="description" content="VZ200 and MC6847 VDG for FPGA — operation: architecture, memory map, MC6847 VDG, keyboard, interrupt and serial tape link of the VTech VZ200 FPGA emulation in VHDL.">
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d0d7de; --bg:#ffffff; --bg2:#f6f8fa; --accent:#0969da; --code:#eff1f3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6edf3; --muted:#9198a1; --line:#3d444d; --bg:#0d1117; --bg2:#151b23; --accent:#4493f8; --code:#262c36; }
+    figure img { background:#fff; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  .wrap { display:grid; grid-template-columns: 290px minmax(0,1fr); max-width:1280px; margin:0 auto; }
+  nav { position:sticky; top:0; height:100vh; overflow-y:auto; padding:24px 16px; border-right:1px solid var(--line); font-size:14px; background:var(--bg2); }
+  nav .t { font-weight:600; margin:0 0 12px; }
+  nav a { display:block; color:var(--fg); text-decoration:none; padding:3px 6px; border-radius:6px; }
+  nav a:hover { background:var(--line); }
+  nav a.n3 { padding-left:20px; color:var(--muted); font-size:13px; }
+  main { padding:32px 48px 80px; min-width:0; }
+  header h1 { font-size:32px; line-height:1.25; margin:0 0 8px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  header p { color:var(--muted); margin:0 0 24px; font-style:italic; }
+  h2 { font-size:24px; margin:40px 0 16px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:19px; margin:28px 0 12px; }
+  h4 { font-size:16px; margin:24px 0 8px; }
+  p, ul, ol { margin:0 0 16px; }
+  li { margin:4px 0; }
+  a { color:var(--accent); }
+  code { font:85% ui-monospace,SFMono-Regular,Consolas,monospace; background:var(--code); padding:.15em .35em; border-radius:4px; }
+  pre { background:var(--code); padding:12px 16px; border-radius:6px; overflow-x:auto; margin:0 0 16px; }
+  pre code { background:none; padding:0; font-size:13px; }
+  .table { overflow-x:auto; margin:0 0 16px; }
+  table { border-collapse:collapse; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 12px; text-align:left; vertical-align:top; }
+  th { background:var(--bg2); font-weight:600; }
+  tbody tr:nth-child(2n) { background:var(--bg2); }
+  figure { margin:24px 0; text-align:center; }
+  figure img { max-width:100%; height:auto; border:1px solid var(--line); border-radius:6px; }
+  figcaption { color:var(--muted); font-size:14px; font-style:italic; margin-top:8px; }
+  footer { color:var(--muted); font-size:13px; border-top:1px solid var(--line); margin-top:48px; padding-top:16px; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; }
+    nav { position:static; height:auto; border-right:none; border-bottom:1px solid var(--line); }
+    main { padding:24px 16px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Contents"><p class="t">Contents</p>
+<a class="n2" href="#1-purpose-and-scope">1. Purpose and scope</a>
+<a class="n2" href="#2-overall-architecture">2. Overall architecture</a>
+<a class="n2" href="#3-clocks">3. Clocks</a>
+<a class="n2" href="#4-memory-map">4. Memory map</a>
+<a class="n2" href="#5-the-latch-and-the-read-of-6800">5. The latch and the read of $6800</a>
+<a class="n3" href="#5-1-write-the-latch">5.1 Write: the latch</a>
+<a class="n3" href="#5-2-read-keyboard-fs-and-tape-input">5.2 Read: keyboard, FS and tape input</a>
+<a class="n2" href="#6-the-mc6847-vdg-in-the-vz200">6. The MC6847 VDG in the VZ200</a>
+<a class="n3" href="#6-1-vga-picture">6.1 VGA picture</a>
+<a class="n3" href="#6-2-the-two-modes-of-the-vz200">6.2 The two modes of the VZ200</a>
+<a class="n3" href="#6-3-colours">6.3 Colours</a>
+<a class="n3" href="#6-4-video-address">6.4 Video address</a>
+<a class="n2" href="#7-keyboard">7. Keyboard</a>
+<a class="n2" href="#8-frame-interrupt">8. Frame interrupt</a>
+<a class="n2" href="#9-tape-over-the-serial-link">9. Tape over the serial link</a>
+<a class="n3" href="#9-1-uart">9.1 UART</a>
+<a class="n3" href="#9-2-changes-to-the-basic-rom">9.2 Changes to the BASIC ROM</a>
+<a class="n3" href="#9-3-transfer-routine-in-the-dos-rom">9.3 Transfer routine in the DOS ROM</a>
+<a class="n2" href="#10-sound">10. Sound</a>
+<a class="n2" href="#11-resources-and-verification">11. Resources and verification</a>
+<a class="n2" href="#12-differences-from-the-original-vz200">12. Differences from the original VZ200</a>
+<a class="n2" href="#13-known-limitations">13. Known limitations</a>
+</nav>
+<main>
+<header><h1>VZ200 and MC6847 VDG for FPGA — operation</h1><p>Analysis of the VHDL code of the VZ200 emulation (Top_Level.vhd, AddressDecoder.vhd, MC6847.vhd, MC6847_VDU.vhd, KeyboardDecoder.vhd) and of the modified ROMs — state of 29 November 2026.</p></header>
+<h2 id="1-purpose-and-scope">1. Purpose and scope</h2>
+<p>This document describes how the VHDL emulation of the <strong>VTech VZ200</strong> (also sold as the Laser 200, Texet TX8000 or Dick Smith VZ200) works on a Digilent Basys 3 board. It was written from the code: every value quoted comes from a constant or a line of the VHDL, or from the ROMs of the project, and references of the form <code>file:line</code> point to the code as it is on that date.</p>
+<p>The VZ200 uses the same video chip as the Dragon 32: the <strong>Motorola MC6847 VDG</strong>. The VHDL core of the VDG is in fact identical, except for line endings, to the one of the Dragon 32 emulation (<code>MC6847.vhd</code>, <code>MC6847_VDU.vhd</code>, version of 28 November 2026). Its internal operation (VGA syncs, dot serialisation, character ROM, colours) is described in detail in the document <em>MC6883 SAM and MC6847 VDG for FPGA</em>; this document summarises it and concentrates on what is specific to the VZ200:</p>
+<ul><li>the VDG addresses the video memory <strong>directly</strong>, without a SAM;</li><li>a write <strong>latch</strong> at $6800 selects the mode and the background colour and drives the speaker;</li><li>the <strong>keyboard</strong> is read at the same address, through a matrix of 8 rows of 6 bits;</li><li>the vertical sync of the VDG is the <strong>interrupt</strong> of the Z80;</li><li>the tape recorder is replaced by a <strong>serial link</strong>, thanks to modified ROMs.</li></ul>
+<div class="table"><table><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody><tr><td><code>VZ200/sources/Top_Level.vhd</code></td><td>309</td><td>Top level: Z80, VDG, memories, latch, keyboard, UART, CPU clock</td></tr><tr><td><code>VZ200/sources/AddressDecoder.vhd</code></td><td>222</td><td>Memory map, I/O ports, data multiplexer</td></tr><tr><td><code>VZ200/sources/ClockGen.vhd</code></td><td>124</td><td>MMCM: 100 MHz → 50 MHz</td></tr><tr><td><code>VZ200/sources/RAMH.VHD</code>, <code>RAML.VHD</code>, <code>VRAM.VHD</code></td><td>—</td><td>32 KB RAM, 2 × 2 KB RAM, 2 KB dual-port video memory</td></tr><tr><td><code>VHDL core/MC6847/MC6847.vhd</code></td><td>76</td><td>Top level of the VDG: controller and character ROM</td></tr><tr><td><code>VHDL core/MC6847/MC6847_VDU.vhd</code></td><td>820</td><td>VDG: VGA syncs, window, dot serialisation, colours</td></tr><tr><td><code>VHDL core/PS2/KeyboardDecoder.vhd</code></td><td>305</td><td>PS/2 codes → VZ200 keyboard matrix</td></tr><tr><td><code>VHDL core/UART/MiniUART.vhd</code></td><td>96</td><td>UART of the tape link</td></tr><tr><td><code>VHDL core/Z80/T80*.vhd</code></td><td>—</td><td>Z80 processor (T80 core)</td></tr></tbody></table></div>
+<h2 id="2-overall-architecture">2. Overall architecture</h2>
+<figure id="figure-1"><img src="figures/01_architecture.png" alt="Architecture of the emulation: the Z80, the decoder, the memories, the dual-port VRAM, the VDG, the latch, the keyboard and the UART" loading="lazy"><figcaption>Figure 1 — Architecture of the emulation: the Z80, the decoder, the memories, the dual-port VRAM, the VDG, the latch, the keyboard and the UART</figcaption></figure>
+<p>On the original VZ200, the Z80 and the MC6847 share a 2 KB static video RAM through a set of multiplexers: when the processor accesses it, the VDG loses the bus, which can show up as interference on the screen. The emulation replaces this RAM with a <strong>dual-port BRAM</strong> (<code>VRAM.VHD</code>, <code>Top_Level.vhd:239</code>):</p>
+<ul><li>port A serves the Z80, for reads and writes, at addresses $7000-$77FF;</li><li>port B serves the VDG, read only; its address is the low part of the address computed by the VDG, <code>VRAMAddr &lt;= VDU_Addr(10 downto 0)</code> (<code>Top_Level.vhd:104</code>).</li></ul>
+<p>The two ports are independent: the processor never disturbs the picture, and it never waits for the video.</p>
+<p>The VDG takes its mode pins from the latch and from the video byte, as on the original board (<code>Top_Level.vhd:143-160</code>):</p>
+<div class="table"><table><thead><tr><th>VDG input</th><th>Source</th><th>Role</th></tr></thead><tbody><tr><td><code>an_g</code> (A/G)</td><td>latch, bit 3 (<code>VDC_DM</code>)</td><td>0: text mode (mode 0); 1: graphics (mode 1)</td></tr><tr><td><code>css</code></td><td>latch, bit 4 (<code>VDC_BC</code>)</td><td>Colour set (background colour)</td></tr><tr><td><code>gm2…gm0</code></td><td>tied to 0, 1, 0</td><td>CG2 graphics mode</td></tr><tr><td><code>intn_ext</code> (INT/EXT)</td><td>tied to 0</td><td>Semigraphics 4 in text mode</td></tr><tr><td><code>an_s</code> (A/S)</td><td>bit 7 of the video byte</td><td>0: character; 1: semigraphics</td></tr><tr><td><code>inv_Char</code> (INV)</td><td>bit 6 of the video byte</td><td>Reverse video of the character</td></tr></tbody></table></div>
+<h2 id="3-clocks">3. Clocks</h2>
+<div class="table"><table><thead><tr><th>Clock</th><th>Source</th><th>Frequency</th><th>Use</th></tr></thead><tbody><tr><td><code>Clk</code></td><td>board oscillator, pin W5</td><td>100 MHz</td><td>MMCM input</td></tr><tr><td><code>Clk50Mhz</code></td><td>MMCM: 100 × 6.5 / 13 (<code>ClockGen.vhd</code>)</td><td>50 MHz</td><td>VDG, memories, UART, keyboard</td></tr><tr><td><code>Vga_Clock</code></td><td>flip-flop dividing the 50 MHz by 2 in the VDG</td><td>25 MHz</td><td>VDG counters and pipeline</td></tr><tr><td><code>ClkCPU</code></td><td>counter <code>CntClockCPU</code> (<code>Top_Level.vhd:266-277</code>)</td><td>3.571 MHz</td><td>Z80 and latch</td></tr></tbody></table></div>
+<p><code>ClkCPU</code> toggles each time <code>CntClockCPU</code> reaches <code>CPUDivision</code> = 6 (<code>define.vhd:38</code>), that is every 7 cycles of 20 ns: the period is 14 × 20 ns = 280 ns, or <strong>3.571 MHz</strong>. The Z80 of the original VZ200 runs between 3.55 and 3.58 MHz depending on the version: the difference stays below 1 %.</p>
+<p>The memories are synchronous-read BRAMs clocked at 50 MHz. A Z80 memory cycle lasts at least three <code>ClkCPU</code> periods (840 ns): the data read is available more than ten 50 MHz edges before the processor samples it. The Z80 therefore runs without wait states (<code>WAIT_n</code> is held at 1).</p>
+<p>The <code>LOCKED</code> output of the MMCM is the reset: as long as the clock is not locked, <code>Reset_n</code> is 0 and the whole system is held in reset. The centre push button (BTNC, pin U18) resets the MMCM and therefore restarts the machine.</p>
+<h2 id="4-memory-map">4. Memory map</h2>
+<figure id="figure-2"><img src="figures/02_carte_memoire.png" alt="Memory map of the emulation: BASIC ROM, DOS ROM, RAM, latch and keyboard, VRAM" loading="lazy"><figcaption>Figure 2 — Memory map of the emulation: BASIC ROM, DOS ROM, RAM, latch and keyboard, VRAM</figcaption></figure>
+<p>The decoder handles a memory address only when <code>MREQ_n</code> = 0, <code>IORQ_n</code> = 1 and <code>RFSH_n</code> = 1: the refresh cycles of the Z80 are ignored (<code>AddressDecoder.vhd:92-163</code>).</p>
+<div class="table"><table><thead><tr><th>Addresses</th><th>Size</th><th>Content</th><th>Implementation</th></tr></thead><tbody><tr><td>$0000-$3FFF</td><td>16 KB</td><td>BASIC V2.0 ROM (modified, § 9)</td><td><code>VZROM.VHD</code>, 4 BRAM</td></tr><tr><td>$4000-$5FFF</td><td>8 KB</td><td>DOS V1.2 ROM (modified, § 9)</td><td><code>VZDOS.VHD</code>, 2 BRAM</td></tr><tr><td>$6000-$67FF</td><td>2 KB</td><td>RAM (cartridge area)</td><td><code>RAML.VHD</code>, low byte</td></tr><tr><td>$6800-$6FFF</td><td>2 KB</td><td>Write: latch; read: keyboard and FS</td><td><code>Top_Level.vhd:286-303</code></td></tr><tr><td>$7000-$77FF</td><td>2 KB</td><td>Video memory</td><td><code>VRAM.VHD</code>, port A</td></tr><tr><td>$7800-$7FFF</td><td>2 KB</td><td>RAM</td><td><code>RAML.VHD</code>, high byte</td></tr><tr><td>$8000-$FFFF</td><td>32 KB</td><td>RAM</td><td><code>RAMH.VHD</code>, 8 BRAM of 32 K × 1</td></tr></tbody></table></div>
+<p>The machine therefore has 36 KB of user RAM, the equivalent of a VZ200 fitted with a memory expansion.</p>
+<p><strong>Two 2 KB areas in a single BRAM.</strong> <code>RAML</code> is a BRAM of 2 K words of 16 bits. The Z80 writes its byte on both halves (<code>QinlRAM &lt;= DO&amp;DO</code>, <code>Top_Level.vhd:236</code>), and the decoder selects the half written with the byte enables: <code>Raml_RW</code> is "01" for $6000-$67FF and "10" for $7800-$7FFF (<code>AddressDecoder.vhd:217</code>). On reads, it takes the low or the high byte according to the area.</p>
+<p><strong>I/O ports.</strong> When <code>IORQ_n</code> = 0, only the low byte of the address matters. Ports $E0 to $E3 are those of the UART (§ 9); all the others read $FF (<code>AddressDecoder.vhd:164-186</code>). The floppy disk controller of the VZ200 is not emulated.</p>
+<h2 id="5-the-latch-and-the-read-of-6800">5. The latch and the read of $6800</h2>
+<figure id="figure-3"><img src="figures/06_latch.png" alt="Bits of the write latch and of the byte read at $6800-$6FFF" loading="lazy"><figcaption>Figure 3 — Bits of the write latch and of the byte read at $6800-$6FFF</figcaption></figure>
+<h3 id="5-1-write-the-latch">5.1 Write: the latch</h3>
+<p>Any write between $6800 and $6FFF sets <code>LATCH_RW</code> to 1 (<code>AddressDecoder.vhd:210</code>). On the next rising edge of <code>ClkCPU</code>, the latch takes four bits of the data bus (<code>Top_Level.vhd:286-303</code>):</p>
+<div class="table"><table><thead><tr><th>Bit</th><th>Signal</th><th>Role</th></tr></thead><tbody><tr><td>0</td><td><code>SPEAKER_A</code></td><td>Speaker, first terminal (pin R3)</td></tr><tr><td>1, 2</td><td>—</td><td>Tape output: not used, the tape goes through the UART</td></tr><tr><td>3</td><td><code>VDC_DM</code> → <code>an_g</code></td><td>VDG mode: 0 = text, 1 = graphics</td></tr><tr><td>4</td><td><code>VDC_BC</code> → <code>css</code></td><td>VDG colour set</td></tr><tr><td>5</td><td><code>SPEAKER_B</code></td><td>Speaker, second terminal (pin JA1, buzzer)</td></tr></tbody></table></div>
+<p>The latch is cleared by the reset: the machine starts in text mode, CSS = 0, speaker idle. BASIC selects the mode with <code>MODE(0)</code> and <code>MODE(1)</code>, and the background colour with <code>COLOR</code>.</p>
+<h3 id="5-2-read-keyboard-fs-and-tape-input">5.2 Read: keyboard, FS and tape input</h3>
+<p>A read between $6800 and $6FFF returns the byte <code>QKeyboard &lt;= SynchroFrame_n &amp; ACTIF &amp; KeyData</code> (<code>Top_Level.vhd:108</code>):</p>
+<div class="table"><table><thead><tr><th>Bit</th><th>Content</th></tr></thead><tbody><tr><td>7</td><td>FS: the vertical sync of the VDG (<code>VSYNC_n</code>), 0 during the vertical retrace</td></tr><tr><td>6</td><td>Tape input: always 1</td></tr><tr><td>5…0</td><td>The six lines of the keyboard matrix, active low (§ 7)</td></tr></tbody></table></div>
+<h2 id="6-the-mc6847-vdg-in-the-vz200">6. The MC6847 VDG in the VZ200</h2>
+<h3 id="6-1-vga-picture">6.1 VGA picture</h3>
+<p>The VDG produces a <strong>VGA 640 × 480 at 60 Hz</strong> signal with a 25 MHz pixel clock: 800-pixel line (32 µs, 31.25 kHz), 525-line frame (16.8 ms, 59.52 Hz), negative syncs (<code>MC6847_VDU.vhd:82-109</code>). Each VDG dot becomes a square of <strong>2 × 2 VGA pixels</strong>: the 256 × 192 picture fills a centred window of 512 × 384 pixels.</p>
+<figure id="figure-4"><img src="figures/03_ecran.png" alt="640 × 480 VGA picture: VDG window, margin and rest of the screen" loading="lazy"><figcaption>Figure 4 — 640 × 480 VGA picture: VDG window, margin and rest of the screen</figcaption></figure>
+<p>Three areas are produced:</p>
+<ul><li><strong>the window</strong>, h 64…575 and v 48…431: the dots of the current mode;</li><li><strong>the margin</strong> of 25 pixels around the window: black in text mode, green (CSS = 0) or white (CSS = 1) in graphics mode;</li><li><strong>the rest of the 640 × 480 picture</strong>: yellow (red + green).</li></ul>
+<h3 id="6-2-the-two-modes-of-the-vz200">6.2 The two modes of the VZ200</h3>
+<p>The VZ200 wires only two combinations of the MC6847: A/G selects between them, and pins GM2…GM0 are tied to the CG2 mode.</p>
+<figure id="figure-5"><img src="figures/04_modes.png" alt="The two modes of the VZ200: text cell, semigraphics 4 element and CG2 byte" loading="lazy"><figcaption>Figure 5 — The two modes of the VZ200: text cell, semigraphics 4 element and CG2 byte</figcaption></figure>
+<div class="table"><table><thead><tr><th>BASIC mode</th><th>A/G</th><th>VDG mode</th><th>Resolution</th><th>Colours</th><th>Bytes per row</th><th>VDG lines per row</th><th>Memory</th></tr></thead><tbody><tr><td><code>MODE(0)</code></td><td>0</td><td>alphanumeric / semigraphics 4</td><td>32 × 16 characters</td><td>2 + 8</td><td>32</td><td>12</td><td>512 B</td></tr><tr><td><code>MODE(1)</code></td><td>1</td><td>CG2 (GM = 010)</td><td>128 × 64 dots</td><td>4</td><td>32</td><td>3</td><td>2 KB</td></tr></tbody></table></div>
+<p><strong>Mode 0, characters.</strong> Bits 5…0 of the byte select one of the 64 characters of the ROM; bit 6 inverts the character. The cell is 8 × 12 dots: lines 3 to 10 show rows 0 to 7 of the ROM, the other lines are blank. For an inverted character, the whole 8 × 12 cell takes the background colour, as on the MC6847.</p>
+<p><strong>Mode 0, semigraphics 4.</strong> When bit 7 is 1, the byte describes four elements of 4 dots × 6 lines (bits 3…0) in a colour given by bits 6…4. An element that is off is black. As INT/EXT is 0, semigraphics 6 is not available, as on the original machine.</p>
+<p><strong>Mode 1, CG2.</strong> Each byte carries four 2-bit dots, the first one on bits 7 and 6. A CG2 dot is 2 VDG dots wide and 3 lines high, that is 4 × 6 VGA pixels.</p>
+<h3 id="6-3-colours">6.3 Colours</h3>
+<p>The VDG outputs only one bit per colour (<code>MC6847_VDU.vhd:639-707</code>):</p>
+<div class="table"><table><thead><tr><th>Mode</th><th>CSS = 0</th><th>CSS = 1</th></tr></thead><tbody><tr><td>Text</td><td>dark character on a green background</td><td>dark character on a white background</td></tr><tr><td>Semigraphics 4 (bits 6…4)</td><td>green, yellow, blue, red, white, cyan, magenta, magenta</td><td>same (CSS has no effect)</td></tr><tr><td>CG2 (codes 00, 01, 10, 11)</td><td>green, yellow, blue, red</td><td>white, cyan, magenta, magenta</td></tr><tr><td>Margin in graphics mode</td><td>green</td><td>white</td></tr></tbody></table></div>
+<p><code>Top_Level.vhd</code> puts each bit on the most significant bit of the component of the VGA connector and holds the three other bits at 1 (<code>Top_Level.vhd:305-307</code>): a component that is off is at 7/15 of full scale, a component that is on at 15/15. The orange and buff of the MC6847 do not exist in these eight shades: they are replaced by magenta and white.</p>
+<h3 id="6-4-video-address">6.4 Video address</h3>
+<p>On the Dragon 32, the video address is computed by the SAM and the VDG only provides its bit 0. The VZ200 has no SAM: the address <code>Int_RamAddr</code> computed by the VDG (<code>MC6847_VDU.vhd:362-425</code>) goes <strong>directly</strong> to port B of the VRAM, which uses only its 11 least significant bits.</p>
+<figure id="figure-6"><img src="figures/05_vram.png" alt="2 KB VRAM as seen by the VDG in mode 0 and in mode 1" loading="lazy"><figcaption>Figure 6 — 2 KB VRAM as seen by the VDG in mode 0 and in mode 1</figcaption></figure>
+<ul><li>At each byte displayed, the address moves on by 1. The increment takes place on the last dot of the byte, half a dot before its end: the VRAM has a synchronous read, and the next byte thus arrives exactly at the first dot that shows it.</li><li>At the end of each VDG line, the address goes back by 32 (<code>MinusRamAddr</code>) to read the same row again, except on the last line of the row, where it already points to the next row. A text row is read 12 times, a CG2 row 3 times.</li><li>The address returns to 0 at the top of the window (v = 48): the screen always starts at $7000.</li></ul>
+<p>In mode 0 the screen occupies $7000-$71FF; in mode 1, the whole VRAM ($7000-$77FF).</p>
+<h2 id="7-keyboard">7. Keyboard</h2>
+<p>The PS/2 keyboard is connected through a Pmod module on connector JC. <code>ps2_keyboard.vhd</code> receives the codes and <code>KeyboardDecoder.vhd</code> translates them into a position in the VZ200 matrix (<code>KeyboardDecoder.vhd:278-302</code>).</p>
+<p>On the VZ200, the processor reads the keyboard at $6800-$6FFF by pulling one or more address lines A0…A7 low, one per row of the matrix; each pressed key of these rows pulls one of bits 5…0 low. The emulation reproduces this read: if the stored key belongs to a row whose address line is low, the returned byte has the bit of its column at 0.</p>
+<div class="table"><table><thead><tr><th>Row (line low)</th><th>Address</th><th>b5</th><th>b4</th><th>b3</th><th>b2</th><th>b1</th><th>b0</th></tr></thead><tbody><tr><td>A0</td><td>$68FE</td><td>R</td><td>Q</td><td>E</td><td>—</td><td>W</td><td>T</td></tr><tr><td>A1</td><td>$68FD</td><td>F</td><td>A</td><td>D</td><td>CTRL</td><td>S</td><td>G</td></tr><tr><td>A2</td><td>$68FB</td><td>V</td><td>Z</td><td>C</td><td>SHIFT</td><td>X</td><td>B</td></tr><tr><td>A3</td><td>$68F7</td><td>4</td><td>1</td><td>3</td><td>—</td><td>2</td><td>5</td></tr><tr><td>A4</td><td>$68EF</td><td>M</td><td>SPACE</td><td>,</td><td>—</td><td>.</td><td>N</td></tr><tr><td>A5</td><td>$68DF</td><td>7</td><td>0</td><td>8</td><td>-</td><td>9</td><td>6</td></tr><tr><td>A6</td><td>$68BF</td><td>U</td><td>P</td><td>I</td><td>RETURN</td><td>O</td><td>Y</td></tr><tr><td>A7</td><td>$687F</td><td>J</td><td>;</td><td>K</td><td>:</td><td>L</td><td>H</td></tr></tbody></table></div>
+<p>PS/2 codes identify the position of the keys, not their legends. The decoder follows the layout of a French <strong>AZERTY</strong> keyboard: the key marked A on the PC keyboard gives the A of the VZ200, and the keys of the top row (&amp;, é, ", ', …) give the digits 1 to 0 directly, without Shift. On a QWERTY keyboard, the letters A, Q, Z, W and M are therefore at other places.</p>
+<div class="table"><table><thead><tr><th>VZ200 key</th><th>PC key (AZERTY)</th></tr></thead><tbody><tr><td>RETURN</td><td>Enter</td></tr><tr><td>SHIFT</td><td>Left Shift</td></tr><tr><td>CTRL</td><td>Left Ctrl</td></tr><tr><td>-</td><td>) (right of 0)</td></tr><tr><td>.</td><td>ù</td></tr><tr><td>BREAK (CTRL + -)</td><td>Esc</td></tr><tr><td>M, <code>,</code>, <code>.</code>, SPACE</td><td>left, right, up, down arrows</td></tr></tbody></table></div>
+<p>The VZ200 moves the cursor with CTRL + M, CTRL + <code>,</code>, CTRL + <code>.</code> and CTRL + SPACE: the PC arrow keys are mapped to these four keys and are used with Ctrl (<code>KeyboardDecoder.vhd:190-211</code>).</p>
+<p>The decoder keeps <strong>one key at a time</strong>, plus SHIFT and CTRL: it stores the last code received and clears it when a key is released.</p>
+<h2 id="8-frame-interrupt">8. Frame interrupt</h2>
+<figure id="figure-7"><img src="figures/07_interruption.png" alt="Z80 interrupt: the VGA vertical sync of the VDG" loading="lazy"><figcaption>Figure 7 — Z80 interrupt: the VGA vertical sync of the VDG</figcaption></figure>
+<p>As on the original machine, the vertical sync of the VDG is wired to the interrupt input of the Z80: <code>INT_n =&gt; SynchroFrame_n</code> (<code>Top_Level.vhd:126</code>). The same signal goes to the vertical sync pin of the VGA connector and to bit 7 of $6800.</p>
+<ul><li><code>VSYNC_n</code> is low for 2 VGA lines, that is <strong>64 µs</strong>, once per frame.</li><li>The VGA frame lasts 16.8 ms: the interrupt comes at <strong>59.52 Hz</strong>, instead of 50 Hz on a PAL VZ200. A program timed by the frame interrupt runs about 19 % faster.</li><li>The INT input of the Z80 is level sensitive: an interrupt routine that re-enabled interrupts (<code>EI</code>) less than 64 µs after taking one would be interrupted a second time.</li></ul>
+<p><code>NMI_n</code>, <code>BUSRQ_n</code> and <code>WAIT_n</code> are held inactive.</p>
+<h2 id="9-tape-over-the-serial-link">9. Tape over the serial link</h2>
+<p>The VZ200 saves its programs on tape by modulating bits 1 and 2 of the latch, and reads them back on bit 6 of $6800. The emulation replaces this interface with the UART of the Basys 3 board: the ROM routines are modified to exchange each byte with the PC, where <strong>K7TapeRecorder</strong> plays the part of the tape recorder (<code>.vz</code> files).</p>
+<h3 id="9-1-uart">9.1 UART</h3>
+<div class="table"><table><thead><tr><th>Port</th><th>Read</th><th>Write</th></tr></thead><tbody><tr><td>$E0</td><td>—</td><td>Command</td></tr><tr><td>$E1</td><td>Status: bit 7 = byte received, bit 5 = transmitter free</td><td>Control</td></tr><tr><td>$E2</td><td>Received byte</td><td>—</td></tr><tr><td>$E3</td><td>—</td><td>Byte to transmit</td></tr></tbody></table></div>
+<p>The link runs at <strong>115,200 baud</strong>. The UART is clocked at 50 MHz (<code>Debit_115200bits</code>, <code>define.vhd</code>).</p>
+<h3 id="9-2-changes-to-the-basic-rom">9.2 Changes to the BASIC ROM</h3>
+<p>The four modified areas of the V2.0 ROM (<code>vzrom_v20_modified_K7.bin</code>, compared with <code>vzrom_v20.bin</code>):</p>
+<div class="table"><table><thead><tr><th>Addresses</th><th>Bytes</th><th>Role</th></tr></thead><tbody><tr><td>$3511-$351B</td><td>11</td><td>Byte write: the routine that sent the 8 bits to the tape output becomes <code>OUT ($E3),A</code>, wait for bit 5 of $E1, <code>RET</code></td></tr><tr><td>$35ED-$35F0</td><td>4</td><td><code>NOP</code>, <code>JP $3620</code>: the search for the leader on bit 6 of $6800 is skipped</td></tr><tr><td>$377C-$377F</td><td>4</td><td>Four <code>NOP</code>s: the 8-bit read loop disappears, a single call to $378F returns a whole byte</td></tr><tr><td>$378F-$37A5</td><td>23</td><td>Byte read: the bit-read routine becomes sending the $AA request, waiting for the byte (bit 7 of $E1), <code>IN A,($E2)</code>, <code>RET</code></td></tr></tbody></table></div>
+<figure id="figure-8"><img src="figures/08_echange_k7.png" alt="Reading one tape byte over the serial link" loading="lazy"><figcaption>Figure 8 — Reading one tape byte over the serial link</figcaption></figure>
+<p>The read is protected by a handshake: the ROM requests each byte by sending $AA, and K7TapeRecorder sends the next byte only when it receives this request. No byte is lost, whatever the speed of the loading routine. The BASIC commands <code>CLOAD</code>, <code>CRUN</code> and <code>CSAVE</code> thus go through the serial link.</p>
+<h3 id="9-3-transfer-routine-in-the-dos-rom">9.3 Transfer routine in the DOS ROM</h3>
+<p>The DOS V1.2 ROM occupies $4000-$5FFF and starts with the $AA, $55, $E7, $18 signature of the VZ200 extensions. Its free area, originally filled with $FF, holds at $5F7D-$5FEF (115 bytes) a small memory transfer routine over the UART. Called at $5F7D, it disables interrupts and then waits for commands from the PC:</p>
+<div class="table"><table><thead><tr><th>Command</th><th>Parameters received</th><th>Action</th></tr></thead><tbody><tr><td><code>R</code> ($52)</td><td>start address, end address (2 × 2 bytes)</td><td>Sends the memory content to the PC, byte by byte</td></tr><tr><td><code>S</code> ($53)</td><td>destination address, byte count (2 × 2 bytes)</td><td>Receives the bytes from the PC and writes them to memory</td></tr><tr><td>$AA</td><td>—</td><td>Re-enables interrupts and returns</td></tr></tbody></table></div>
+<p>This routine is a debugging aid: it reads or loads a block of memory without going through the tape format.</p>
+<h2 id="10-sound">10. Sound</h2>
+<p>The VZ200 speaker is driven differentially by bits 0 and 5 of the latch. The emulation outputs these two bits on two pins: <code>SPEAKER_B</code> (bit 5) on <strong>JA1</strong> (pin J1), where the buzzer is connected, and <code>SPEAKER_A</code> (bit 0) on pin R3. A buzzer between JA1 and ground plays the sounds of BASIC (<code>SOUND</code>) and of the games.</p>
+<h2 id="11-resources-and-verification">11. Resources and verification</h2>
+<p><strong>Resources</strong> (<code>report_utilization</code> after placement, 29 November 2026):</p>
+<div class="table"><table><thead><tr><th>Resource</th><th>Used</th><th>Available</th><th>Rate</th></tr></thead><tbody><tr><td>LUT</td><td>1,542</td><td>20,800</td><td>7.4 %</td></tr><tr><td>Registers</td><td>445</td><td>41,600</td><td>1.1 %</td></tr><tr><td>BRAM (36 Kb tiles)</td><td>16.5</td><td>50</td><td>33 %</td></tr><tr><td>DSP</td><td>0</td><td>90</td><td>0 %</td></tr><tr><td>MMCM</td><td>1</td><td>5</td><td>20 %</td></tr></tbody></table></div>
+<p><strong>Timing.</strong> The <code>report_timing_summary</code> of 29 November 2026 shows all constraints met (setup slack 14.5 ns, hold slack 0.118 ns), but it only covers the 50 MHz clock: <code>ClkCPU</code> and <code>Vga_Clock</code> come out of flip-flops and are not declared as generated clocks. The paths inside the Z80 and the VDG pixel counters are therefore not analysed (351 clock pins with no declared clock). The Dragon 32 emulation declares these clocks with <code>create_generated_clock</code>; the same constraint remains to be added here.</p>
+<h2 id="12-differences-from-the-original-vz200">12. Differences from the original VZ200</h2>
+<ul><li>VGA 640 × 480 output at 59.52 Hz instead of 50 Hz PAL video; each dot becomes a square of 2 × 2 pixels.</li><li>Eight shades with one bit per component: orange is replaced by magenta, buff by white; a component that is off is at 7/15, not 0.</li><li>Dual-port VRAM: no contention between the Z80 and the VDG, hence no interference on the screen during processor accesses.</li><li>Z80 at 3.571 MHz instead of 3.55 to 3.58 MHz; frame interrupt at 59.52 Hz instead of 50 Hz.</li><li>36 KB of RAM, DOS ROM present, but no floppy disk controller.</li><li>Tape replaced by the serial link; the tape input on bit 6 of $6800 always reads 1.</li><li>PS/2 keyboard: a single key at a time besides SHIFT and CTRL.</li></ul>
+<h2 id="13-known-limitations">13. Known limitations</h2>
+<ul><li>The <code>ClkCPU</code> and <code>Vga_Clock</code> clocks are not constrained (§ 11).</li><li>The test bench <code>SIMU/Top_level_Tb.vhd</code> still declares the former <code>VGA_RED</code>, <code>VGA_GREEN</code>, <code>VGA_BLUE</code> outputs of the top level, since replaced by the <code>rgb(11:0)</code> bus: it must be updated before it can be run again.</li><li>On the Basys 3, pin R3 of <code>SPEAKER_A</code> is the pin of switch SW11 (the constraint comes from the Cmod A7 board file). An output driven on a switch pin is best avoided: move it to a free pin of connector JA, or remove it, since the buzzer only uses JA1.</li></ul>
+<footer>VZ200 and MC6847 VDG for FPGA — documentation by D. Laurens. Part of the VZ200 FPGA emulation (repository <code>VZ200-inside-FPGA</code>). The same MC6847 core drives the <a href="https://orpigame.github.io/Dragon32-inside-FPGA/">Dragon 32 emulation</a>.</footer>
+</main>
+</div>
+</body>
+</html>

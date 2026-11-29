@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="Top_Level_tb_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="Top_Level_tb" />
+            <top_module name="define" />
+            <top_module name="glbl" />
+            <top_module name="t80_pack" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="665833333333fs"></ZoomStartTime>
+      <ZoomEndTime time="1066833333334fs"></ZoomEndTime>
+      <Cursor1Time time="1000000000000fs"></Cursor1Time>
+   </zoom_setting>
+   <WVObjectSize size="22" />
+   <wvobject fp_name="/Top_Level_tb/Rst" type="logic">
+      <obj_property name="ElementShortName">Rst</obj_property>
+      <obj_property name="ObjectShortName">Rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/Reset_n" type="logic">
+      <obj_property name="ElementShortName">Reset_n</obj_property>
+      <obj_property name="ObjectShortName">Reset_n</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/Reset_PLL" type="logic">
+      <obj_property name="ElementShortName">Reset_PLL</obj_property>
+      <obj_property name="ObjectShortName">Reset_PLL</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/Clk" type="logic">
+      <obj_property name="ElementShortName">Clk</obj_property>
+      <obj_property name="ObjectShortName">Clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/Clk50Mhz" type="logic">
+      <obj_property name="ElementShortName">Clk50Mhz</obj_property>
+      <obj_property name="ObjectShortName">Clk50Mhz</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/Ps2_Clk" type="logic">
+      <obj_property name="ElementShortName">Ps2_Clk</obj_property>
+      <obj_property name="ObjectShortName">Ps2_Clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/Ps2_Data" type="logic">
+      <obj_property name="ElementShortName">Ps2_Data</obj_property>
+      <obj_property name="ObjectShortName">Ps2_Data</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/RX" type="logic">
+      <obj_property name="ElementShortName">RX</obj_property>
+      <obj_property name="ObjectShortName">RX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/TX" type="logic">
+      <obj_property name="ElementShortName">TX</obj_property>
+      <obj_property name="ObjectShortName">TX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/SPEAKER_A" type="logic">
+      <obj_property name="ElementShortName">SPEAKER_A</obj_property>
+      <obj_property name="ObjectShortName">SPEAKER_A</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/SPEAKER_B" type="logic">
+      <obj_property name="ElementShortName">SPEAKER_B</obj_property>
+      <obj_property name="ObjectShortName">SPEAKER_B</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/VGA_HSYNC" type="logic">
+      <obj_property name="ElementShortName">VGA_HSYNC</obj_property>
+      <obj_property name="ObjectShortName">VGA_HSYNC</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/VGA_VSYNC" type="logic">
+      <obj_property name="ElementShortName">VGA_VSYNC</obj_property>
+      <obj_property name="ObjectShortName">VGA_VSYNC</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/VGA_RED" type="logic">
+      <obj_property name="ElementShortName">VGA_RED</obj_property>
+      <obj_property name="ObjectShortName">VGA_RED</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/VGA_GREEN" type="logic">
+      <obj_property name="ElementShortName">VGA_GREEN</obj_property>
+      <obj_property name="ObjectShortName">VGA_GREEN</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/VGA_BLUE" type="logic">
+      <obj_property name="ElementShortName">VGA_BLUE</obj_property>
+      <obj_property name="ObjectShortName">VGA_BLUE</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/VIDEORAM_Addr" type="array">
+      <obj_property name="ElementShortName">VIDEORAM_Addr[15:0]</obj_property>
+      <obj_property name="ObjectShortName">VIDEORAM_Addr[15:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/VDU_Addr" type="array">
+      <obj_property name="ElementShortName">VDU_Addr[12:0]</obj_property>
+      <obj_property name="ObjectShortName">VDU_Addr[12:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/RAM_WR" type="logic">
+      <obj_property name="ElementShortName">RAM_WR</obj_property>
+      <obj_property name="ObjectShortName">RAM_WR</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/VDU/Contoler/v_Count" type="other">
+      <obj_property name="ElementShortName">v_Count</obj_property>
+      <obj_property name="ObjectShortName">v_Count</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/VDU/Contoler/h_Count" type="other">
+      <obj_property name="ElementShortName">h_Count</obj_property>
+      <obj_property name="ObjectShortName">h_Count</obj_property>
+   </wvobject>
+   <wvobject fp_name="/Top_Level_tb/UUT/VDU/Contoler/LimitDisplay" type="logic">
+      <obj_property name="ElementShortName">LimitDisplay</obj_property>
+      <obj_property name="ObjectShortName">LimitDisplay</obj_property>
+   </wvobject>
+</wave_config>
