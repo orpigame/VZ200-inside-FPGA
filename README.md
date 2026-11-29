@@ -16,8 +16,9 @@ replaces the tape recorder. The MC6847 is a VHDL core written by the author
 and shared with the [Dragon 32 emulation](https://github.com/orpigame/Dragon32-inside-FPGA);
 it produces a **VGA 640 x 480 at 60 Hz** picture.
 
-The bitstream contains the BASIC V2.0 and DOS V1.2 ROMs, and programs in
-`.vz` format are loaded from the PC with **K7TapeRecorder**.
+The bitstream contains the BASIC V2.0 and DOS V1.2 ROMs and has been checked
+on the Basys 3 board; programs in `.vz` format are loaded from the PC with
+**K7TapeRecorder**.
 
 > **ROMs not included.** The VZ200 BASIC ROM, the DOS ROM and the MC6847
 > character ROM are **not distributed** in this repository. The project
