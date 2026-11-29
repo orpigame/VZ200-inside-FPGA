@@ -45,7 +45,7 @@ VZ200/
     RAML.VHD               2 x 2 KB RAM, $6000-$67FF and $7800-$7FFF (one BRAM)
     VRAM.VHD               2 KB dual-port video RAM (CPU port + VDG port)
   CmodA7_Master.xdc        Pin and clock constraints for the Basys 3
-  SIMU/Top_level_Tb.vhd    Simulation test bench (to be updated, see below)
+  SIMU/Top_level_Tb.vhd    Simulation test bench
   SIMU/*.wcfg              Simulation waveform configuration
 VHDL core/
   Z80/                     Z80 processor (T80 core, see below)
@@ -105,7 +105,7 @@ docs/
 | Resources | 33,280 logic cells, 1,800 Kb of block RAM (50 x 36 Kb BRAM), 90 DSP slices, 5 clock management tiles |
 | Board clock | 100 MHz oscillator (pin W5) |
 | Internal clocks | 50 MHz system clock (MMCM); 25 MHz VGA pixel clock; 3.571 MHz for the CPU |
-| Resources used | 1,542 LUTs (7 %), 445 registers, 16.5 BRAM tiles (33 %), 1 MMCM |
+| Resources used | 1,529 LUTs (7 %), 445 registers, 16.5 BRAM tiles (33 %), 1 MMCM |
 | Power and programming | Micro-USB port, which also provides the serial link with the PC |
 | Development tool | AMD Vivado 2024.1 |
 
@@ -283,7 +283,9 @@ in the documentation.
 2. Add all the VHDL files of `VZ200/sources` and `VHDL core`, plus the three
    ROM files listed above. The memories use the `BRAM_SINGLE_MACRO` and
    `BRAM_TDP_MACRO` primitives of the Xilinx `UNIMACRO` library.
-3. Add the constraints file `VZ200/CmodA7_Master.xdc`.
+3. Add the constraints file `VZ200/CmodA7_Master.xdc`. Besides the pins, it
+   declares the generated clocks `vga_clk` (VDG pixel clock) and `cpu_clk`
+   (Z80 clock), so that all the paths between clock domains are timed.
 4. Set `Top_Level` as the top module, then generate the bitstream.
 
 ## Using the bitstream

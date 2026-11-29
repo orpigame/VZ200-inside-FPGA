@@ -67,13 +67,8 @@ signal CptTimeout    : integer range 0 to PS2_TimeOut;
 
 begin
 
-   PS2_Clk_PULLUP : entity work.PULLUP
-     port map ( O => ps2_clk -- Pullup output (connect directly to top-level port)
-              );
-
-   PS2_DATA_PULLUP : entity work.PULLUP
-     port map ( O => ps2_data -- Pullup output (connect directly to top-level port)
-              );
+-- The pull-ups of the PS/2 lines are set in the constraints file
+-- (PULLUP true on Ps2_Clk and Ps2_Data), as in the Dragon 32 version.
 
 -- Keyboard clock synchronization
 -- The vector depth is 4 in order to avoid possible glitches
